@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>for·while 반복문 한 줄씩</title>
+<meta name="claude:search" content="파이썬 for 반복문과 while 반복문을 한 줄씩 실행해 보는 한 화면짜리 수업 도구. 다음 버튼을 누르면 화살표가 코드 줄을 오가고, i만큼의 사탕이 total 사탕통에 쌓인다. for와 while, 한국어와 영어를 전환할 수 있다. A one-screen bilingual (Korean/English) step-through visualizer for Python for and while loops, with candies filling a jar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>try{var l=localStorage.getItem('forloop-lang');if(l==='en'||l==='ko'){document.documentElement.setAttribute('data-lang',l);document.documentElement.lang=l;}}catch(e){}</script>
+<style>
+/* Layout: one sheet of graph paper. Left = the code with a moving arrow, right = three things only: the numbers range gives, the i box, the total box. Blue = where the program is, orange = a value. Single light theme by choice (projector). */
+:root {
+  color-scheme: light;
+  --paper: #f6f6f1;
+  --paper-hi: #fdfdfb;
+  --paper-2: #e9eae2;
+  --grid: rgba(70, 100, 170, .10);
+  --ink: #1d2540;
+  --ink-soft: #566080;
+  --ink-faint: #b3b8c8;
+  --ctrl: #2f63e8;
+  --ctrl-tint: rgba(47, 99, 232, .13);
+  --data: #e8960e;
+  --data-ink: #9a5e00;
+  --data-tint: rgba(232, 150, 14, .18);
+  --ok: #23845a;
+  --stop: #c8333b;
+  --f-display: "Gowun Batang", "Batang", "AppleMyungjo", Georgia, serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-hand: "Gaegu", "Comic Sans MS", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --code-fs: clamp(17px, 2.1vw, 30px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html[data-lang="ko"] .en, html[data-lang="en"] .ko { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.6;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+:focus-visible { outline: 3px solid var(--ctrl); outline-offset: 2px; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.wrap { min-height: 100%; max-width: 1280px; margin: 0 auto; padding: 18px clamp(16px, 3vw, 36px) 22px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--f-display); font-size: clamp(22px, 3vw, 34px); line-height: 1.25; text-wrap: balance; }
+.lang { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper-hi); }
+.lang button { font: 600 14px var(--f-body); border: 0; background: transparent; color: var(--ink-soft); padding: 6px 16px; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper-hi); }
+.right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mode button { font-family: var(--f-mono); font-size: 16px; padding: 6px 20px; }
+.mode button[aria-pressed="true"] { background: var(--ctrl); color: #fff; }
+</style>
+<header class="top">
+  <h1 id="h1"></h1>
+  <div class="right">
+  <div class="lang mode" role="group" aria-label="반복문 종류 / Loop type">
+    <button type="button" id="mFor" aria-pressed="true">for</button>
+    <button type="button" id="mWhile" aria-pressed="false">while</button>
+  </div>
+  <div class="lang" role="group" aria-label="언어 / Language">
+    <button type="button" id="langKo" aria-pressed="true">한국어</button>
+    <button type="button" id="langEn" aria-pressed="false">English</button>
+  </div>
+  </div>
+</header>
+
+<style>
+.board { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 860px) { .board { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.card { background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 4px 4px 0 var(--ink); padding: clamp(14px, 2vw, 24px); min-width: 0; display: grid; gap: 14px; align-content: center; }
+.tag { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--ink-soft); }
+
+/* code with moving arrow */
+.code { position: relative; font-family: var(--f-mono); font-size: var(--code-fs); line-height: 2.1; padding-left: 3.3em; overflow-x: auto; }
+.ln { display: block; white-space: pre; padding: 0 .5em; border-radius: 4px; transition: background .25s; }
+.ln.cur { background: var(--ctrl-tint); }
+.kw { color: var(--ctrl); font-weight: 600; }
+.nm { color: var(--data-ink); font-weight: 600; }
+.ptr { position: absolute; left: 2.05em; top: 0; color: var(--ctrl); font-size: 1em; line-height: 2.1; transition: transform .45s cubic-bezier(.3,.8,.3,1), opacity .2s; opacity: 0; }
+.ptr.on { opacity: 1; }
+/* the loop itself: a bracket from line 3 back up to line 2 */
+.back { position: absolute; left: .25em; width: .8em; border: 3px solid var(--ink-faint); border-right: 0; border-radius: .5em 0 0 .5em; transition: border-color .25s; }
+.back::after { content: ""; position: absolute; right: -.5em; top: -.42em; border: .34em solid transparent; border-left-color: var(--ink-faint); transition: border-color .25s; }
+.back.on { border-color: var(--ctrl); }
+.back.on::after { border-left-color: var(--ctrl); }
+.backnote { margin: 0; font-size: 14px; color: var(--ink-soft); display: flex; align-items: center; gap: 8px; }
+.backnote i { display: inline-block; width: 14px; height: 18px; border: 3px solid var(--ink-faint); border-right: 0; border-radius: 8px 0 0 8px; flex: none; }
+</style>
+<main class="board">
+  <section class="card" aria-labelledby="tCode">
+    <p class="tag" id="tCode"><span class="ko">코드</span><span class="en">CODE</span></p>
+    <div class="code" id="code">
+      <span class="back" id="back" aria-hidden="true"></span>
+      <span class="ptr" id="ptr" aria-hidden="true">▶</span>
+      <div id="lines"></div>
+    </div>
+    <p class="backnote"><i></i><span id="backNote"></span></p>
+  </section>
+
+<style>
+.pic { align-content: space-evenly; }
+.tickets { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; min-height: 76px; }
+.tk { width: clamp(44px, 5vw, 62px); aspect-ratio: 1 / 1.1; display: grid; place-items: center; font-family: var(--f-hand); font-size: clamp(28px, 3.2vw, 42px); line-height: 1;
+  border: 2px solid var(--ink); border-radius: 4px; background: var(--paper-hi); transition: transform .3s, background .3s, color .3s, opacity .3s, border-color .3s; }
+.tk.cur { background: var(--ctrl); border-color: var(--ctrl); color: #fff; transform: translateY(-10px); }
+.tk.used { opacity: .35; }
+.tk.ghost { border-style: dashed; border-color: var(--ink-faint); color: var(--ink-faint); text-decoration: line-through; position: relative; }
+.tk.ghost.hit { border-color: var(--ink); color: var(--ink); }
+.ghostnote { font-size: 13px; color: var(--ink-soft); align-self: center; }
+.cond { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; align-self: center; }
+.cond .q { font-family: var(--f-mono); font-weight: 600; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.3; border: 2px solid var(--ink); border-radius: 4px; padding: 6px 18px; background: var(--paper-hi); transition: background .3s, color .3s; }
+.cond .q.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
+.cond .q.no { background: var(--stop); border-color: var(--stop); color: #fff; }
+.cond .v { font-size: clamp(16px, 1.7vw, 21px); font-weight: 600; }
+
+.boxes { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr); gap: 12px; align-items: center; }
+.box { border: 2.5px solid var(--ink); border-radius: 4px; padding: 6px 14px 10px; background: var(--paper-hi); min-width: 0; transition: transform .2s; }
+.box.bump { transform: scale(1.06); }
+.box small { display: block; font-family: var(--f-mono); font-size: 15px; font-weight: 600; }
+.box b { display: block; font-family: var(--f-hand); font-size: clamp(44px, 6vw, 76px); line-height: 1; font-variant-numeric: tabular-nums; }
+.box.i { border-color: var(--ctrl); background: var(--ctrl-tint); }
+.box.i small, .box.i b { color: var(--ctrl); }
+.box.t { border-color: var(--data); background: var(--data-tint); }
+.box.t small, .box.t b { color: var(--data-ink); }
+.trail { display: block; min-height: 1.5em; font-family: var(--f-mono); font-size: 14px; color: var(--data-ink); overflow-wrap: anywhere; }
+#lap { color: var(--ctrl); }
+.thead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.box.t b { font-size: clamp(36px, 4.4vw, 56px); }
+.jarwrap { display: grid; justify-items: center; margin-top: 4px; }
+.lid { width: 58%; height: 12px; border: 2.5px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--paper-2); }
+.jar { width: 100%; min-height: clamp(112px, 15vw, 150px); border: 2.5px solid var(--ink); border-radius: 10px 10px 28px 28px; background: rgba(255,255,255,.7); padding: 8px 10px 10px;
+  display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 4px; }
+.candy { width: clamp(17px, 1.9vw, 24px); aspect-ratio: 1; border-radius: 50%; flex: none; display: inline-block;
+  background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 13%, transparent 14%), var(--c); border: 1.5px solid rgba(29,37,64,.6); }
+.candy.new { animation: drop .55s cubic-bezier(.3,1.35,.5,1) both; }
+@keyframes drop { from { transform: translateY(-90px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cands { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 26px; margin: 2px 0; }
+.cands .none { font-size: 13px; color: var(--ink-soft); }
+.chip.k { background: transparent; box-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 130px; height: auto; padding: 0; }
+.arrow { font-family: var(--f-hand); font-size: 22px; color: var(--ink-soft); text-align: center; line-height: 1.1; }
+.arrow span { display: block; font-size: 30px; }
+
+.out { display: flex; align-items: center; gap: 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper-hi); padding: 8px 16px; }
+.out small { font-size: 13px; font-weight: 600; letter-spacing: .06em; opacity: .75; }
+.out b { font-family: var(--f-mono); font-size: clamp(24px, 3vw, 36px); line-height: 1.2; min-height: 1.2em; font-variant-numeric: tabular-nums; }
+
+.chip { position: fixed; z-index: 50; left: 0; top: 0; pointer-events: none; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 999px;
+  font-family: var(--f-hand); font-size: 30px; line-height: 1; color: #fff; transition: transform .6s cubic-bezier(.4,0,.2,1); }
+.chip.c { background: var(--ctrl); box-shadow: 0 0 0 6px var(--ctrl-tint); }
+.chip.d { background: var(--data); box-shadow: 0 0 0 6px var(--data-tint); }
+</style>
+  <section class="card pic" aria-labelledby="tPic">
+    <p class="tag" id="tPic"></p>
+    <div class="tickets" id="tickets"></div>
+    <div class="boxes">
+      <div class="box i" id="boxI"><small>i</small><b id="vI">–</b><div class="cands" id="iCands"></div><span class="trail" id="lap"></span></div>
+      <div class="arrow" aria-hidden="true"><span>→</span><span class="ko" style="font-size:18px">통에 넣기</span><span class="en" style="font-size:18px">into the jar</span></div>
+      <div class="box t" id="boxT"><div class="thead"><small><span class="ko">total 사탕통</span><span class="en">total jar</span></small><b id="vT">–</b></div><div class="jarwrap"><div class="lid"></div><div class="jar" id="jar" role="img"></div></div><span class="trail" id="trail"></span></div>
+    </div>
+    <div class="out" id="out"><small><span class="ko">출력</span><span class="en">OUTPUT</span></small><b id="vOut"></b></div>
+  </section>
+</main>
+
+<style>
+.cap { margin: 0; max-width: none; background: var(--paper-hi); border: 2px solid var(--ink); border-left: 10px solid var(--ctrl); border-radius: 4px; padding: 12px 18px; font-size: clamp(17px, 1.9vw, 24px); line-height: 1.5; min-height: 3.4em; display: flex; align-items: center; }
+.cap code { font-family: var(--f-mono); font-size: .9em; background: var(--paper-2); padding: 1px 6px; border-radius: 3px; }
+.cap .ci { color: var(--ctrl); } .cap .ct { color: var(--data-ink); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.btn { font: 600 16px var(--f-body); color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; padding: 10px 18px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; transition: transform .1s, box-shadow .1s; }
+.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn.primary { background: var(--ctrl); color: #fff; font-size: 20px; padding: 12px 30px; }
+.btn:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
+.nctl { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; max-width: 360px; }
+.nctl label { font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
+.nctl input { flex: 1; min-width: 0; accent-color: var(--data); }
+.keys { margin: 0 0 0 auto; font-size: 13px; color: var(--ink-soft); }
+</style>
+<p class="cap" id="cap" aria-live="polite"></p>
+<div class="ctl">
+  <button class="btn primary" id="nextBtn" type="button"><span class="ko">다음 ▶</span><span class="en">Next ▶</span></button>
+  <button class="btn" id="autoBtn" type="button"></button>
+  <button class="btn" id="resetBtn" type="button"><span class="ko">처음부터</span><span class="en">Restart</span></button>
+  <div class="nctl">
+    <label for="nRange" id="nLabel">n = 5</label>
+    <input type="range" id="nRange" min="1" max="8" step="1" value="5">
+  </div>
+  <p class="keys"><span class="ko">키보드: → 또는 스페이스 = 다음</span><span class="en">Keyboard: → or Space = Next</span></p>
+</div>
+
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let lang = root.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
+  const L = (ko, en) => (lang === 'en' ? en : ko);
+  const eul = (k) => ['을', '을', '를', '을', '를', '를', '을', '을', '을', '를'][Math.abs(k) % 10];
+  const eun = (k) => ['은', '은', '는', '은', '는', '는', '은', '은', '은', '는'][Math.abs(k) % 10];
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
+
+  // ---------- the two loops: same job, same output ----------
+  let mode = location.hash === '#while' ? 'while' : 'for';
+  const CODE = {
+    for: (n) => ['total = 0', `<span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">${n}</span>):`, '    total = total + i', 'print(total)'],
+    while: (n) => ['total = 0', 'i = 0', `<span class="kw">while</span> i &lt; <span class="nm">${n}</span>:`, '    total = total + i', '    i = i + 1', 'print(total)']
+  };
+  const BACK = { for: [1, 2], while: [2, 4] }; // the bracket: from the last line of the body back up to the loop line
+
+  // ---------- state ----------
+  let n = 5, steps = [], idx = 0, busy = false, auto = false, gen = 0;
+  const fresh = () => ({ line: -1, back: false, i: null, total: null, cur: -1, lap: 0, trail: [], out: null, ended: false, fresh: -1, cond: null });
+  let S = fresh();
+  const COL = ['#e8960e', '#e2574c', '#3aa76d', '#8a63d2', '#e07bb0', '#2fa3c7', '#c9b21e', '#f07f3c'];
+  const candy = (k, cls = '') => `<i class="candy${cls}" style="--c:${COL[k % 8]}"></i>`;
+  const cnt = (k) => L(`사탕 ${k}개`, `${k} ${k === 1 ? 'candy' : 'candies'}`);
+  let capFn = null;
+
+  function buildSteps(n, mode) {
+    const s = [{ line: 0, ev: 'init' }];
+    let t = 0;
+    if (mode === 'for') {
+      for (let k = 0; k < n; k++) {
+        s.push({ line: 1, ev: 'visit', i: k, back: k > 0 });
+        const old = t; t += k;
+        s.push({ line: 2, ev: 'add', i: k, old, total: t });
+      }
+      s.push({ line: 1, ev: 'end', back: true, total: t });
+      s.push({ line: 3, ev: 'print', total: t });
+    } else {
+      s.push({ line: 1, ev: 'seti' });
+      for (let k = 0; k < n; k++) {
+        s.push({ line: 2, ev: 'check', i: k, ok: true, back: k > 0 });
+        const old = t; t += k;
+        s.push({ line: 3, ev: 'add', i: k, old, total: t });
+        s.push({ line: 4, ev: 'inc', i: k });
+      }
+      s.push({ line: 2, ev: 'check', i: n, ok: false, back: true });
+      s.push({ line: 5, ev: 'print', total: t });
+    }
+    return s;
+  }
+
+  const ci = (v) => `<b class="ci">${v}</b>`, ct = (v) => `<b class="ct">${v}</b>`;
+  const startCap = () => L('<span><b>다음 ▶</b>을 누르면 코드가 한 줄씩 실행돼요. 파란 화살표를 따라가 보세요.</span>', '<span>Press <b>Next ▶</b> to run the code one line at a time. Follow the blue arrow.</span>');
+  function narrate(s, nn) {
+    const up = s.back ? L('다시 위로! ', 'Back up! ') : '';
+    if (s.ev === 'init') return L(`<span><code>total = 0</code> · total 사탕통은 비어 있어요. ${ct(0)}개!</span>`, `<span><code>total = 0</code> · The total jar is empty: ${ct(0)} candies.</span>`);
+    if (s.ev === 'seti') return L(`<span><code>i = 0</code> · i 상자에 ${ci(0)}을 넣어요. 사탕 0개에서 시작!</span>`, `<span><code>i = 0</code> · Put ${ci(0)} in the i box. We start with 0 candies.</span>`);
+    if (s.ev === 'visit') return L(
+      `<span>${up}<code>range(${nn})</code>에서 다음 숫자 ${ci(s.i)}${eul(s.i)} 꺼내 i 상자에 넣어요. ${cnt(s.i)}!</span>`,
+      `<span>${up}Take the next number, ${ci(s.i)}, from <code>range(${nn})</code> and put it in the i box: ${cnt(s.i)}.</span>`);
+    if (s.ev === 'check') return s.ok
+      ? L(`<span>${up}조건 검사: ${ci(s.i)} &lt; ${nn}${eun(nn)} <b>참</b>! 안쪽 줄을 실행해요.</span>`, `<span>${up}Check the condition: ${ci(s.i)} &lt; ${nn} is <b>True</b>! Run the lines inside.</span>`)
+      : L(`<span>${up}조건 검사: ${ci(s.i)} &lt; ${nn}${eun(nn)} <b>거짓</b>! 반복 끝, 아래 줄로 내려가요.</span>`, `<span>${up}Check the condition: ${ci(s.i)} &lt; ${nn} is <b>False</b>! The loop ends and the program moves down.</span>`);
+    if (s.ev === 'add') return L(
+      `<span>i만큼 사탕을 통에 넣어요: ${ct(s.old)} + ${ci(s.i)} = ${ct(s.total)}${s.i === 0 ? ' (0개라서 그대로예요)' : ''}</span>`,
+      `<span>Drop i candies into the jar: ${ct(s.old)} + ${ci(s.i)} = ${ct(s.total)}${s.i === 0 ? ' (0 candies, so nothing changes)' : ''}</span>`);
+    if (s.ev === 'inc') return L(
+      `<span><code>i = i + 1</code> · i를 1 늘려요: ${ci(s.i)} + 1 = ${ci(s.i + 1)}. 이 줄이 없으면 반복이 끝나지 않아요!</span>`,
+      `<span><code>i = i + 1</code> · Make i bigger by 1: ${ci(s.i)} + 1 = ${ci(s.i + 1)}. Without this line the loop never ends!</span>`);
+    if (s.ev === 'end') return L(
+      `<span>다시 위로 갔지만 <code>range(${nn})</code>에 남은 숫자가 없어요. ${nn}${eun(nn)} 들어 있지 않아요. 반복 끝!</span>`,
+      `<span>Back up again, but <code>range(${nn})</code> has no numbers left. ${nn} is not included. The loop ends!</span>`);
+    return L(`<span><code>print(total)</code> · 통에 든 사탕 수 ${ct(s.total)}${eul(s.total)} 화면에 출력해요.</span>`, `<span><code>print(total)</code> · Print how many candies are in the jar: ${ct(s.total)}.</span>`);
+  }
+
+  // ---------- drawing ----------
+  function placeMarks() {
+    const lines = [...document.querySelectorAll('.ln')];
+    if (!lines.length) return;
+    const mid = (el) => el.offsetTop + el.offsetHeight / 2;
+    const [a, z] = BACK[mode];
+    const b = $('#back');
+    b.style.top = mid(lines[a]) + 'px';
+    b.style.height = (mid(lines[z]) - mid(lines[a])) + 'px';
+    const p = $('#ptr');
+    if (S.line >= 0) p.style.transform = `translateY(${lines[S.line].offsetTop}px)`;
+    p.classList.toggle('on', S.line >= 0);
+  }
+  function render() {
+    const isFor = mode === 'for';
+    $('#h1').textContent = L(`${mode} 반복문, 한 줄씩 보기`, `The ${mode} loop, one line at a time`);
+    $('#mFor').setAttribute('aria-pressed', String(isFor));
+    $('#mWhile').setAttribute('aria-pressed', String(!isFor));
+    $('#lines').innerHTML = CODE[mode](n).map((h, j) => `<span class="ln${j === S.line ? ' cur' : ''}">${h}</span>`).join('');
+    $('#back').classList.toggle('on', S.back);
+    placeMarks();
+    $('#backNote').textContent = isFor
+      ? L('이 선이 반복이에요. 3번째 줄이 끝나면 2번째 줄로 다시 올라가요.', 'This line is the loop. After line 3, the program goes back up to line 2.')
+      : L('이 선이 반복이에요. 5번째 줄이 끝나면 3번째 줄로 올라가 조건을 다시 검사해요.', 'This line is the loop. After line 5, the program goes back up to line 3 and checks the condition again.');
+    $('#nLabel').textContent = `n = ${n}`;
+    // top of the picture: numbers from range (for) or the condition check (while)
+    let h = '';
+    if (isFor) {
+      $('#tPic').textContent = L(`range(${n})가 차례로 내주는 숫자`, `NUMBERS THAT range(${n}) GIVES, IN ORDER`);
+      for (let k = 0; k < n; k++) h += `<div class="tk${k === S.cur ? ' cur' : k < S.cur || S.ended ? ' used' : ''}" id="tk${k}">${k}</div>`;
+      h += `<div class="tk ghost${S.ended ? ' hit' : ''}" aria-hidden="true">${n}</div><span class="ghostnote">${L(`${n}${eun(n)} 없어요`, `no ${n}`)}</span>`;
+    } else {
+      $('#tPic').textContent = L('조건 검사: 참이면 한 바퀴 더, 거짓이면 끝', 'CONDITION CHECK: True = one more pass, False = stop');
+      const c = S.cond;
+      h = !c ? `<div class="cond"><span class="q">i &lt; ${n} ?</span></div>`
+        : `<div class="cond"><span class="q ${c.ok ? 'yes' : 'no'}">${c.i} &lt; ${n}</span><span class="v">${c.ok ? L('→ 참 (True) · 한 바퀴 더!', '→ True · one more pass!') : L('→ 거짓 (False) · 반복 끝!', '→ False · the loop ends!')}</span></div>`;
+    }
+    $('#tickets').innerHTML = h;
+    $('#vI').textContent = S.i === null ? '–' : S.i;
+    $('#vT').textContent = S.total === null ? '–' : S.total;
+    $('#vOut').textContent = S.out === null ? '' : S.out;
+    $('#iCands').innerHTML = S.i === null ? '' : S.i === 0 ? `<span class="none">${cnt(0)}</span>` : candy(S.i).repeat(S.i);
+    $('#jar').innerHTML = S.trail.map((k) => candy(k, k === S.fresh ? ' new' : '').repeat(k)).join('');
+    $('#jar').setAttribute('aria-label', S.total === null ? '' : cnt(S.total));
+    $('#trail').textContent = S.trail.length ? '= ' + S.trail.join(' + ') : '';
+    $('#lap').textContent = S.ended ? L(`${n}바퀴 끝`, `${n} passes done`) : S.lap ? L(`${S.lap}번째 바퀴 / ${n}`, `pass ${S.lap} of ${n}`) : '';
+    $('#cap').innerHTML = (capFn || startCap)();
+    const done = idx >= steps.length;
+    $('#nextBtn').disabled = busy || done || auto;
+    $('#autoBtn').disabled = done && !auto;
+    $('#autoBtn').textContent = auto ? L('멈춤', 'Pause') : L('자동 실행', 'Auto run');
+  }
+  function bump(sel) { const el = $(sel); el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 220); }
+
+  // a value visibly travels from one place to another
+  async function fly(from, to, html, cls) {
+    if (reduceMotion || !from || !to) return;
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const chip = document.createElement('div');
+    chip.className = 'chip ' + cls; chip.innerHTML = html;
+    document.body.appendChild(chip);
+    const w = chip.offsetWidth / 2, hh = chip.offsetHeight / 2;
+    const at = (r) => `translate(${r.left + r.width / 2 - w}px, ${r.top + r.height / 2 - hh}px)`;
+    chip.style.transform = at(a);
+    chip.getBoundingClientRect();
+    chip.style.transform = at(b);
+    await wait(640);
+    chip.remove();
+  }
+
+  // ---------- runner ----------
+  async function next() {
+    if (busy || idx >= steps.length) return;
+    const g = gen, s = steps[idx], nn = n;
+    busy = true;
+    S.line = s.line; S.back = !!s.back; S.fresh = -1;
+    capFn = () => narrate(s, nn);
+    if (s.ev === 'visit') S.cur = s.i;
+    if (s.ev === 'end') { S.cur = nn; S.ended = true; }
+    if (s.ev === 'check') { S.cond = { i: s.i, ok: s.ok }; if (s.ok) S.lap = s.i + 1; else S.ended = true; }
+    render();
+    if (s.ev === 'init') { await wait(250); S.total = 0; bump('#boxT'); }
+    if (s.ev === 'seti') { await wait(250); S.i = 0; bump('#boxI'); }
+    if (s.ev === 'check') { await wait(450); }
+    if (s.ev === 'visit') { await wait(350); await fly($('#tk' + s.i), $('#vI'), s.i, 'c'); if (g !== gen) return; S.i = s.i; S.lap = s.i + 1; bump('#boxI'); }
+    if (s.ev === 'add') { await fly(s.i ? $('#iCands') : $('#vI'), $('#jar'), s.i ? candy(s.i).repeat(s.i) : '+0', s.i ? 'k' : 'd'); if (g !== gen) return; S.total = s.total; S.trail.push(s.i); S.fresh = s.i; bump('#boxT'); }
+    if (s.ev === 'inc') { await wait(300); S.i = s.i + 1; bump('#boxI'); }
+    if (s.ev === 'print') { await fly($('#vT'), $('#vOut'), s.total, 'd'); if (g !== gen) return; S.out = s.total; }
+    if (g !== gen) return;
+    idx++; busy = false;
+    render();
+  }
+  async function runAuto() {
+    if (auto) { auto = false; render(); return; }
+    if (idx >= steps.length) return;
+    auto = true; render();
+    const g = gen;
+    while (auto && g === gen && idx < steps.length) {
+      await next();
+      if (g !== gen) return;
+      await wait(900);
+    }
+    if (g === gen) { auto = false; render(); }
+  }
+  function reset() {
+    gen++; busy = false; auto = false; idx = 0;
+    document.querySelectorAll('.chip').forEach((c) => c.remove());
+    S = fresh();
+    capFn = null;
+    steps = buildSteps(n, mode);
+    render();
+  }
+  function setMode(m, fromHash) {
+    m = m === 'while' ? 'while' : 'for';
+    if (m === mode && steps.length) return;
+    mode = m;
+    if (!fromHash) { try { location.hash = m; } catch (e) {} }
+    reset();
+  }
+  function setLang(l) {
+    lang = l === 'en' ? 'en' : 'ko';
+    root.setAttribute('data-lang', lang); root.lang = lang;
+    store.set('forloop-lang', lang);
+    $('#langKo').setAttribute('aria-pressed', String(lang === 'ko'));
+    $('#langEn').setAttribute('aria-pressed', String(lang === 'en'));
+    render();
+  }
+
+  // ---------- wire up ----------
+  $('#nextBtn').addEventListener('click', next);
+  $('#autoBtn').addEventListener('click', runAuto);
+  $('#resetBtn').addEventListener('click', reset);
+  $('#langKo').addEventListener('click', () => setLang('ko'));
+  $('#langEn').addEventListener('click', () => setLang('en'));
+  $('#mFor').addEventListener('click', () => setMode('for'));
+  $('#mWhile').addEventListener('click', () => setMode('while'));
+  addEventListener('hashchange', () => setMode(location.hash === '#while' ? 'while' : 'for', true));
+  $('#nRange').addEventListener('input', (e) => { n = +e.target.value; reset(); });
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'button' || tag === 'input') { if (e.key !== 'ArrowRight' || tag === 'input') return; }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (!auto) next(); }
+  });
+  addEventListener('resize', placeMarks);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeMarks);
+
+  steps = buildSteps(n, mode);
+  setLang(lang);
+})();
+</script>
+</body>
+</html>
