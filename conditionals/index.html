@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>if 조건문 한 줄씩</title>
+<meta name="claude:search" content="파이썬 조건문의 네 가지 모양(if, if-else, if-elif-else, if-elif-elif-else)을 한 줄씩 실행해 보는 한 화면짜리 수업 도구. 시험 점수를 정하고 다음 버튼을 누르면 화살표가 조건을 차례로 검사하고, 0~100 눈금 위에서 점수가 어느 구간에 드는지와 합격 또는 A, B, C, D 등급이 정해지는 과정을 보여 준다. 한국어와 영어를 전환할 수 있다. A one-screen bilingual (Korean/English) step-through visualizer for Python if / elif / else using test scores and grades.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>try{var l=localStorage.getItem('forloop-lang');if(l==='en'||l==='ko'){document.documentElement.setAttribute('data-lang',l);document.documentElement.lang=l;}}catch(e){}</script>
+<style>
+/* Layout: one sheet of graph paper, same family as the loops page. Left = code with a moving arrow; skipped lines fade. Right = the score on a 0-100 ruler, one gate per condition, one result card per branch. Blue = where the program is, green/red = True/False. Single light theme by choice (projector). */
+:root {
+  color-scheme: light;
+  --paper: #f6f6f1;
+  --paper-hi: #fdfdfb;
+  --paper-2: #e9eae2;
+  --grid: rgba(70, 100, 170, .10);
+  --ink: #1d2540;
+  --ink-soft: #566080;
+  --ink-faint: #b3b8c8;
+  --ctrl: #2f63e8;
+  --ctrl-tint: rgba(47, 99, 232, .13);
+  --data: #e8960e;
+  --data-ink: #9a5e00;
+  --ok: #23845a;
+  --stop: #c8333b;
+  --f-display: "Gowun Batang", "Batang", "AppleMyungjo", Georgia, serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-hand: "Gaegu", "Comic Sans MS", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --code-fs: clamp(15px, 1.75vw, 24px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html[data-lang="ko"] .en, html[data-lang="en"] .ko { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.6;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+:focus-visible { outline: 3px solid var(--ctrl); outline-offset: 2px; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap { min-height: 100%; max-width: 1280px; margin: 0 auto; padding: 18px clamp(16px, 3vw, 36px) 22px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--f-display); font-size: clamp(22px, 3vw, 34px); line-height: 1.25; text-wrap: balance; }
+.right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lang { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper-hi); }
+.lang button { font: 600 14px var(--f-body); border: 0; background: transparent; color: var(--ink-soft); padding: 6px 16px; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper-hi); }
+.forms { flex-wrap: wrap; border-radius: 14px; }
+.forms button { font-family: var(--f-mono); font-size: 14px; padding: 6px 12px; }
+.forms button[aria-pressed="true"] { background: var(--ctrl); color: #fff; }
+</style>
+<header class="top">
+  <h1><span class="ko">if 조건문, 한 줄씩 보기</span><span class="en">The if statement, one line at a time</span></h1>
+  <div class="right">
+    <div class="lang forms" id="forms" role="group" aria-label="조건문 모양 / Shape of the conditional"></div>
+    <div class="lang" role="group" aria-label="언어 / Language">
+      <button type="button" id="langKo" aria-pressed="true">한국어</button>
+      <button type="button" id="langEn" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.board { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 860px) { .board { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+.card { background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 4px 4px 0 var(--ink); padding: clamp(14px, 2vw, 24px); min-width: 0; display: grid; gap: 14px; align-content: center; }
+.tag { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--ink-soft); }
+.code { position: relative; font-family: var(--f-mono); font-size: var(--code-fs); line-height: 1.95; padding-left: 2em; overflow-x: auto; }
+.ln { display: block; white-space: pre; padding: 0 .5em; border-radius: 4px; transition: background .25s, opacity .35s; }
+.ln.cur { background: var(--ctrl-tint); }
+.ln.skip { opacity: .28; }
+.kw { color: var(--ctrl); font-weight: 600; }
+.nm { color: var(--data-ink); font-weight: 600; }
+.st { color: var(--ok); }
+.ptr { position: absolute; left: .5em; top: 0; color: var(--ctrl); line-height: 1.95; transition: transform .45s cubic-bezier(.3,.8,.3,1), opacity .2s; opacity: 0; }
+.ptr.on { opacity: 1; }
+.note { margin: 0; font-size: 14px; color: var(--ink-soft); }
+</style>
+<main class="board">
+  <section class="card" aria-labelledby="tCode">
+    <p class="tag" id="tCode"><span class="ko">코드</span><span class="en">CODE</span></p>
+    <div class="code" id="code">
+      <span class="ptr" id="ptr" aria-hidden="true">▶</span>
+      <div id="lines"></div>
+    </div>
+    <p class="note"><span class="ko">흐려진 줄은 실행하지 않고 건너뛴 줄이에요. 많아야 가지 하나만 실행돼요.</span><span class="en">Faded lines are skipped, not run. At most one branch runs.</span></p>
+  </section>
+
+<style>
+.pic { align-content: space-evenly; }
+/* the ruler: where the score sits, and which part each condition asks about */
+.ruler { position: relative; height: clamp(46px, 5vw, 58px); margin: 46px 16px 24px; }
+.zone { position: absolute; top: 0; bottom: 0; border: 2px solid var(--ink); margin-left: -2px; display: grid; place-items: center; overflow: hidden;
+  font-family: var(--f-hand); font-size: clamp(20px, 2.4vw, 30px); line-height: 1; background: var(--paper-hi); transition: background .3s, color .3s, opacity .3s; }
+.zone.none { background: repeating-linear-gradient(-45deg, var(--paper-2) 0 8px, var(--paper-hi) 8px 16px); color: var(--ink-faint); }
+.zone.out { opacity: .35; }
+.zone.win { background: var(--ok); color: #fff; }
+.tick { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-soft); }
+.tick.th { color: var(--ink); font-weight: 600; }
+.probe { position: absolute; top: -7px; bottom: -7px; right: -4px; border: 3px solid var(--ctrl); border-radius: 6px; pointer-events: none; background: var(--ctrl-tint); }
+.probe span { position: absolute; right: 2px; top: -22px; white-space: nowrap; font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; color: var(--ctrl); }
+.mark { position: absolute; bottom: 100%; transform: translateX(-50%); display: grid; justify-items: center; color: var(--data-ink); font-family: var(--f-hand); font-size: clamp(24px, 2.8vw, 34px); line-height: .9; transition: opacity .3s; z-index: 2; }
+.mark i { font-style: normal; font-size: 16px; line-height: 1; }
+.mark.wait { opacity: .4; }
+
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; justify-content: center; }
+.col { display: grid; gap: 6px; justify-items: center; align-content: start; min-width: 0; }
+.gate { width: 100%; text-align: center; font-family: var(--f-mono); font-weight: 600; font-size: clamp(14px, 1.5vw, 19px); line-height: 1.3; border: 2px solid var(--ink); border-radius: 4px; padding: 6px 4px; background: var(--paper-hi); transition: background .3s, color .3s; }
+.gate small { display: block; font-family: var(--f-body); font-size: 12.5px; font-weight: 600; min-height: 1.4em; }
+.gate.cur { box-shadow: 0 0 0 4px var(--ctrl-tint); border-color: var(--ctrl); }
+.gate.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
+.gate.no { background: var(--stop); border-color: var(--stop); color: #fff; }
+.gate.skip { border-style: dashed; border-color: var(--ink-faint); color: var(--ink-faint); }
+.down { font-size: 20px; line-height: 1; color: var(--ink-faint); transition: color .3s; }
+.col.win .down { color: var(--ok); }
+.res { width: 100%; min-height: clamp(62px, 8vw, 84px); display: grid; place-items: center; text-align: center; border: 2.5px solid var(--ink); border-radius: 4px; background: var(--paper-hi);
+  font-family: var(--f-hand); font-size: clamp(26px, 3.4vw, 44px); line-height: 1; transition: opacity .3s, background .3s, color .3s; }
+.col.lose .res { opacity: .3; }
+.col.win .res { background: var(--ok); border-color: var(--ok); color: #fff; }
+.col.win .res.new { animation: pop .45s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes pop { from { transform: scale(.6); } to { transform: none; } }
+.rng { font-size: 13px; color: var(--ink-soft); text-align: center; }
+
+.out { display: flex; align-items: center; gap: 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper-hi); padding: 8px 16px; }
+.out small { font-size: 13px; font-weight: 600; letter-spacing: .06em; opacity: .75; }
+.out b { font-family: var(--f-mono); font-size: clamp(20px, 2.4vw, 30px); line-height: 1.2; min-height: 1.2em; }
+</style>
+  <section class="card pic" aria-labelledby="tPic">
+    <p class="tag" id="tPic"><span class="ko">점수가 눈금의 어디에 있나요? 조건은 위에서부터 차례로 검사해요</span><span class="en">WHERE IS THE SCORE ON THE RULER? CONDITIONS ARE CHECKED FROM THE TOP</span></p>
+    <div class="ruler" id="ruler"></div>
+    <div class="cols" id="cols"></div>
+    <div class="out"><small><span class="ko">출력</span><span class="en">OUTPUT</span></small><b id="vOut"></b></div>
+  </section>
+</main>
+
+<style>
+.cap { margin: 0; background: var(--paper-hi); border: 2px solid var(--ink); border-left: 10px solid var(--ctrl); border-radius: 4px; padding: 12px 18px; font-size: clamp(17px, 1.9vw, 24px); line-height: 1.5; min-height: 3.4em; display: flex; align-items: center; }
+.cap code { font-family: var(--f-mono); font-size: .9em; background: var(--paper-2); padding: 1px 6px; border-radius: 3px; }
+.cap .ct { color: var(--data-ink); } .cap .y { color: var(--ok); } .cap .n { color: var(--stop); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.btn { font: 600 16px var(--f-body); color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; padding: 10px 18px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; transition: transform .1s, box-shadow .1s; }
+.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn.primary { background: var(--ctrl); color: #fff; font-size: 20px; padding: 12px 30px; }
+.btn:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
+.nctl { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; max-width: 440px; }
+.nctl label { font-family: var(--f-mono); font-weight: 600; white-space: nowrap; min-width: 6.6em; }
+.nctl input { flex: 1; min-width: 0; accent-color: var(--data); }
+.keys { margin: 0 0 0 auto; font-size: 13px; color: var(--ink-soft); }
+</style>
+<p class="cap" id="cap" aria-live="polite"></p>
+<div class="ctl">
+  <button class="btn primary" id="nextBtn" type="button"><span class="ko">다음 ▶</span><span class="en">Next ▶</span></button>
+  <button class="btn" id="autoBtn" type="button"></button>
+  <button class="btn" id="resetBtn" type="button"><span class="ko">처음부터</span><span class="en">Restart</span></button>
+  <div class="nctl">
+    <label for="vRange" id="vLabel">score = 85</label>
+    <input type="range" id="vRange" min="0" max="100" step="1" value="85">
+  </div>
+  <p class="keys"><span class="ko">키보드: → 또는 스페이스 = 다음</span><span class="en">Keyboard: → or Space = Next</span></p>
+</div>
+
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let lang = root.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
+  const L = (ko, en) => (lang === 'en' ? en : ko);
+  const eun = (k) => ['은', '은', '는', '은', '는', '는', '은', '은', '은', '는'][Math.abs(k) % 10];
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
+
+  // ---------- the four shapes of a conditional ----------
+  // th = the numbers in "score >= th", top to bottom. els = is there an else at the end. out = what each branch prints.
+  const PASS = ['합격', 'Pass'], FAIL = ['불합격', 'Fail'];
+  const FORMS = {
+    'if': { th: [60], els: false, out: [PASS] },
+    'if-else': { th: [60], els: true, out: [PASS, FAIL] },
+    'if-elif-else': { th: [90, 80], els: true, out: [['A', 'A'], ['B', 'B'], ['C', 'C']] },
+    'if-elif-elif-else': { th: [90, 80, 70], els: true, out: [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']] }
+  };
+  const ORDER = Object.keys(FORMS);
+  let form = ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'if';
+  const F = () => FORMS[form];
+  const nBr = () => F().th.length + (F().els ? 1 : 0);
+  const head = (g) => 1 + 2 * g, body = (g) => 2 + 2 * g;   // line numbers of branch g
+  const outName = (g) => L(F().out[g][0], F().out[g][1]);
+  const lo = (g) => (g < F().th.length ? F().th[g] : 0);     // each branch owns the scores from lo to hi
+  const hi = (g) => (g === 0 ? 100 : F().th[g - 1] - 1);
+  const rangeText = (g) => (g === 0 ? L(`${lo(0)}점 이상`, `${lo(0)} or more`) : L(`${lo(g)}점 ~ ${hi(g)}점`, `${lo(g)} to ${hi(g)}`));
+
+  // ---------- state ----------
+  let v = 85, steps = [], idx = 0, busy = false, auto = false, gen = 0, capFn = null;
+  const fresh = () => ({ line: -1, skip: new Set(), set: false, gate: Array(nBr()).fill('idle'), cur: -1, win: -1, justWon: false, out: null, done: false });
+  let S = fresh();
+
+  function buildSteps(v) {
+    const { th, els } = F();
+    const s = [{ line: 0, ev: 'set' }];
+    let br = -1;
+    for (let g = 0; g < th.length; g++) {
+      const ok = v >= th[g];
+      s.push({ line: head(g), ev: 'check', gi: g, ok });
+      if (ok) { br = g; break; }
+    }
+    if (br < 0 && els) { br = th.length; s.push({ line: head(br), ev: 'else' }); }
+    if (br >= 0) s.push({ line: body(br), ev: 'print', br });
+    return s;
+  }
+  function codeLines() {
+    const { th, els } = F();
+    const out = [`score = <span class="nm">${v}</span>`];
+    th.forEach((t, g) => {
+      out.push(`<span class="kw">${g === 0 ? 'if' : 'elif'}</span> score &gt;= ${t}:`);
+      out.push(`    print(<span class="st">"${outName(g)}"</span>)`);
+    });
+    if (els) { out.push('<span class="kw">else</span>:'); out.push(`    print(<span class="st">"${outName(th.length)}"</span>)`); }
+    return out;
+  }
+
+  const ct = (x) => `<b class="ct">${x}</b>`;
+  const startCap = () => L('<span>위에서 조건문 모양을 고르고, 막대로 점수를 정한 뒤 <b>다음 ▶</b>을 눌러 보세요. 무엇이 출력될까요?</span>', '<span>Pick a shape at the top, set the score with the slider, then press <b>Next ▶</b>. What will be printed?</span>');
+  function narrate(s, vv) {
+    const { th, els } = F();
+    if (s.ev === 'set') return L(`<span><code>score = ${vv}</code> · 시험 점수는 ${ct(vv + '점')}이에요.</span>`, `<span><code>score = ${vv}</code> · The test score is ${ct(vv)}.</span>`);
+    if (s.ev === 'check') {
+      const t = th[s.gi];
+      const which = th.length === 1 ? L('조건', 'Condition') : L(['첫', '두', '세'][s.gi] + ' 번째 조건', ['First', 'Second', 'Third'][s.gi] + ' condition');
+      if (s.ok) {
+        const known = s.gi > 0 ? L(` 앞 조건이 거짓이었으니 ${t}점 이상 ${th[s.gi - 1]}점 미만이에요.`, ` The condition before was False, so the score is ${t} or more but under ${th[s.gi - 1]}.`) : '';
+        return L(`<span>${which}: ${ct(vv)} &gt;= ${t}${eun(t)} <b class="y">참</b>!${known} 바로 아래 줄을 실행해요.</span>`, `<span>${which}: ${ct(vv)} &gt;= ${t} is <b class="y">True</b>!${known} Run the line just below.</span>`);
+      }
+      const next = s.gi < th.length - 1 ? 'elif' : els ? 'else' : null;
+      return next
+        ? L(`<span>${which}: ${ct(vv)} &gt;= ${t}${eun(t)} <b class="n">거짓</b>! 아래 줄은 건너뛰고 <code>${next}</code>로 내려가요.</span>`, `<span>${which}: ${ct(vv)} &gt;= ${t} is <b class="n">False</b>! Skip the line below and move down to <code>${next}</code>.</span>`)
+        : L(`<span>${which}: ${ct(vv)} &gt;= ${t}${eun(t)} <b class="n">거짓</b>! 아래 줄을 건너뛰고 끝나요. else가 없어서 아무것도 출력되지 않아요.</span>`, `<span>${which}: ${ct(vv)} &gt;= ${t} is <b class="n">False</b>! The line below is skipped and that is the end. There is no else, so nothing is printed.</span>`);
+    }
+    if (s.ev === 'else') return L('<span><code>else:</code> · 위의 조건이 모두 거짓이라 여기로 왔어요. else는 검사 없이 실행돼요.</span>', '<span><code>else:</code> · Every condition above was False, so we land here. else runs without a check.</span>');
+    const rest = s.br < nBr() - 1;
+    return L(
+      `<span><code>print("${outName(s.br)}")</code> · <b class="y">${outName(s.br)}</b> 출력!${rest ? ' 참을 만났으니 남은 줄은 검사하지 않고 건너뛰어요.' : ''}</span>`,
+      `<span><code>print("${outName(s.br)}")</code> · <b class="y">${outName(s.br)}</b> is printed!${rest ? ' A condition was True, so the remaining lines are skipped without a check.' : ''}</span>`);
+  }
+
+  // ---------- drawing ----------
+  function placePtr() {
+    const lines = [...document.querySelectorAll('.ln')], p = $('#ptr');
+    if (S.line >= 0 && lines[S.line]) p.style.transform = `translateY(${lines[S.line].offsetTop}px)`;
+    p.classList.toggle('on', S.line >= 0);
+  }
+  function drawRuler() {
+    const { th } = F(), B = nBr();
+    let h = '';
+    for (let g = 0; g < th.length + 1; g++) {
+      const a = g < th.length ? th[g] : 0, b = g === 0 ? 100 : th[g - 1];
+      const real = g < B;                                  // with no else, the bottom part belongs to no branch
+      const cls = !real ? ' none' : S.win === g ? ' win' : (S.gate[g] === 'no' || S.gate[g] === 'skip' || (S.done && S.win !== g)) ? ' out' : '';
+      h += `<div class="zone${cls}" style="left:${a}%;width:calc(${b - a}% + 2px)">${real ? outName(g) : '–'}</div>`;
+    }
+    [0, ...th, 100].forEach((t) => { h += `<span class="tick${t > 0 && t < 100 ? ' th' : ''}" style="left:${t}%">${t}</span>`; });
+    if (S.cur >= 0 && S.cur < th.length) h += `<div class="probe" style="left:calc(${th[S.cur]}% - 4px)"><span>&gt;= ${th[S.cur]} ?</span></div>`;
+    h += `<div class="mark${S.set ? '' : ' wait'}" style="left:${v}%">${v}<i>▼</i></div>`;
+    $('#ruler').innerHTML = h;
+  }
+  function render() {
+    const { th } = F(), B = nBr();
+    document.querySelectorAll('#forms button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === form)));
+    $('#lines').innerHTML = codeLines().map((h, j) => `<span class="ln${j === S.line ? ' cur' : ''}${S.skip.has(j) ? ' skip' : ''}">${h}</span>`).join('');
+    placePtr();
+    $('#vLabel').textContent = `score = ${v}`;
+    drawRuler();
+    const cols = $('#cols');
+    cols.style.gridTemplateColumns = `repeat(${B}, minmax(0, ${B === 1 ? 260 : 320}px))`;
+    cols.innerHTML = Array.from({ length: B }, (_, g) => {
+      const stt = S.gate[g], isElse = g >= th.length;
+      const expr = isElse ? 'else' : (stt === 'yes' || stt === 'no' ? `${v} &gt;= ${th[g]}` : `score &gt;= ${th[g]}`);
+      const word = stt === 'yes' ? (isElse ? L('여기로!', 'here!') : L('참 (True)', 'True')) : stt === 'no' ? L('거짓 (False)', 'False') : stt === 'skip' ? L('건너뜀', 'skipped') : '';
+      const cls = S.win === g ? ' win' : (S.win >= 0 || S.done) ? ' lose' : '';
+      return `<div class="col${cls}"><div class="gate ${stt}${S.cur === g ? ' cur' : ''}">${expr}<small>${word}</small></div><div class="down" aria-hidden="true">↓</div>` +
+        `<div class="res${S.win === g && S.justWon ? ' new' : ''}">${outName(g)}</div><div class="rng">${rangeText(g)}</div></div>`;
+    }).join('');
+    const o = $('#vOut');
+    o.textContent = S.out !== null ? outName(S.out) : S.done ? L('(출력 없음)', '(no output)') : '';
+    o.style.opacity = S.out === null ? .55 : 1;
+    $('#cap').innerHTML = (capFn || startCap)();
+    const done = idx >= steps.length;
+    $('#nextBtn').disabled = busy || done || auto;
+    $('#autoBtn').disabled = done && !auto;
+    $('#autoBtn').textContent = auto ? L('멈춤', 'Pause') : L('자동 실행', 'Auto run');
+  }
+
+  // ---------- runner ----------
+  async function next() {
+    if (busy || idx >= steps.length) return;
+    const g = gen, s = steps[idx], vv = v, B = nBr();
+    busy = true;
+    S.line = s.line; S.justWon = false; S.cur = -1;
+    capFn = () => narrate(s, vv);
+    if (s.ev === 'set') S.set = true;
+    if (s.ev === 'check') { S.cur = s.gi; S.gate[s.gi] = s.ok ? 'yes' : 'no'; if (!s.ok) S.skip.add(body(s.gi)); }
+    if (s.ev === 'else') { S.cur = B - 1; S.gate[B - 1] = 'yes'; }
+    if (s.ev === 'print') {
+      // everything below the branch that ran is skipped
+      for (let j = s.line + 1; j <= body(B - 1); j++) S.skip.add(j);
+      for (let k = s.br + 1; k < B; k++) S.gate[k] = 'skip';
+      S.win = s.br; S.justWon = true; S.out = s.br;
+    }
+    render();
+    await wait(380);
+    if (g !== gen) return;
+    idx++; busy = false; S.justWon = false;
+    if (idx >= steps.length) { S.done = true; render(); }
+    else $('#nextBtn').disabled = auto;
+  }
+  async function runAuto() {
+    if (auto) { auto = false; render(); return; }
+    if (idx >= steps.length) return;
+    auto = true; render();
+    const g = gen;
+    while (auto && g === gen && idx < steps.length) {
+      await next();
+      if (g !== gen) return;
+      await wait(1300);
+    }
+    if (g === gen) { auto = false; render(); }
+  }
+  function reset() {
+    gen++; busy = false; auto = false; idx = 0;
+    S = fresh(); capFn = null;
+    steps = buildSteps(v);
+    render();
+  }
+  function setForm(f, fromHash) {
+    if (!ORDER.includes(f)) f = 'if';
+    if (f === form && steps.length) return;
+    form = f;
+    if (!fromHash) { try { location.hash = f; } catch (e) {} }
+    reset();
+  }
+  function setLang(l) {
+    lang = l === 'en' ? 'en' : 'ko';
+    root.setAttribute('data-lang', lang); root.lang = lang;
+    store.set('forloop-lang', lang);
+    $('#langKo').setAttribute('aria-pressed', String(lang === 'ko'));
+    $('#langEn').setAttribute('aria-pressed', String(lang === 'en'));
+    S.justWon = false;
+    render();
+  }
+
+  $('#forms').innerHTML = ORDER.map((f) => `<button type="button" data-f="${f}" aria-pressed="false">${f}</button>`).join('');
+  $('#forms').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setForm(b.dataset.f); });
+  addEventListener('hashchange', () => setForm(location.hash.slice(1), true));
+  $('#nextBtn').addEventListener('click', next);
+  $('#autoBtn').addEventListener('click', runAuto);
+  $('#resetBtn').addEventListener('click', reset);
+  $('#langKo').addEventListener('click', () => setLang('ko'));
+  $('#langEn').addEventListener('click', () => setLang('en'));
+  $('#vRange').addEventListener('input', (e) => { v = +e.target.value; reset(); });
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'button' || tag === 'input') { if (e.key !== 'ArrowRight' || tag === 'input') return; }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (!auto) next(); }
+  });
+  addEventListener('resize', placePtr);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePtr);
+
+  steps = buildSteps(v);
+  setLang(lang);
+})();
+</script>
+</body>
+</html>

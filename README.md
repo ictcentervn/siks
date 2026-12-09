@@ -6,6 +6,7 @@ Static pages for SIKS ICT classes and events. No login, build step or database.
 | --- | --- |
 | `index.html` | List of everything below |
 | `loops/` | for·while 반복문 한 줄씩 — step-through visualizer for Python `for` and `while` loops (Korean / English) |
+| `conditionals/` | if 조건문 한 줄씩 — step-through visualizer for Python `if` / `elif` / `else` (Korean / English) |
 | `ict-expo-2026/` | SIKS ICT Expo 2026 public site (event held 4 November 2026, archived). Its own README is inside the folder |
 
 ## Adding a new page
